@@ -16,13 +16,13 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from convNd import convNd
-from ttt import (GCNN, Group, accuracy, has_line, invariance_error, make_dataset, mlp,
+from ttt import (GCNN, Group, GroupConv, accuracy, has_line, invariance_error, make_dataset, mlp,
                  n_params, orbit_keys, play_random_games, show_board, train, win_lines)
 
 N, D = 3, 3
-HIDDEN_GCNN, HIDDEN_MLP = 6, 111  # 15,722 vs 15,764 parameters
+HIDDEN_GCNN, HIDDEN_MLP = 12, 163  # 31,442 vs 31,624 parameters
 MODELS = ['MLP', 'MLP + augmentation', 'G-CNN']
-STEPS = {'MLP': 60000, 'MLP + augmentation': 60000, 'G-CNN': 8000}  # MLPs are cheap: give them more
+STEPS = {'MLP': 60000, 'MLP + augmentation': 60000, 'G-CNN': 12000}  # MLP steps are cheap: give them 5x
 LRS = [1e-3, 3e-3, 1e-2]
 TUNE_SIZE, TUNE_SEED = 1600, 100  # learning rate per model: best validation accuracy here
 SIZES = [100, 200, 400, 800, 1600, 3200, 6400]
@@ -252,7 +252,21 @@ def main():
                f'{(preds == preds[0]).all(0).float().mean():.3f}')
     plot_invariance(inv)
     write_examples(trained, _data['test'], _group, sizes[-1])
+    readout_rank(f)
     f.close()
+
+
+def readout_rank(f):
+    """Final group conv + global mean is linear in its kernel. Its rank bounds the free parameters."""
+    conv = GroupConv(_group, 1, 1, N)
+    eye = torch.eye(conv.kernel.numel())
+    w = torch.stack([(e.view_as(conv.kernel).flatten(2)[:, :, conv.index].sum(2).view(-1, N ** D) @ conv.mask.T)
+                     .flatten() for e in eye])
+    rank = torch.linalg.matrix_rank(w).item()
+    total = HIDDEN_GCNN * N ** D + HIDDEN_GCNN + 2 * HIDDEN_GCNN * rank + 2
+    log(f, '\n## Free parameters of the G-CNN function')
+    log(f, f'final layer: rank {rank} per channel pair (of {conv.kernel.numel()} weights); '
+           f'whole G-CNN: at most {total} free parameters (of {HIDDEN_GCNN * N ** D + HIDDEN_GCNN + 2 * HIDDEN_GCNN * conv.kernel.numel() + 2} weights)')
 
 
 def stats(rows, model, size):

@@ -190,7 +190,7 @@ class GroupConv(nn.Module):
 class GCNN(nn.Module):
     """Lifting conv, group convs, then mean over group and space: a B_d-invariant classifier."""
 
-    def __init__(self, group, hidden=6, n_classes=2, layers=2):
+    def __init__(self, group, hidden=12, n_classes=2, layers=2):
         super().__init__()
         k = group.n
         convs = [LiftingConv(group, 1, hidden, k)]
