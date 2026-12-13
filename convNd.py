@@ -148,16 +148,16 @@ class convNd(nn.Module):
         # Pad the input if is not transposed convolution
         if not self.is_transposed:
             padding = list(self.padding)
-            # Pad input if this is the parent convolution ie rank=0
-            if self.rank==0:
-                inputShape = list(input.shape)
-                inputShape[2] += 2*self.padding[0]
-                padSize = (0,0,self.padding[0],self.padding[0])
-                padding[0] = 0
-                if self.padding_mode == 'zeros':
-                    input = F.pad(input.view(input.shape[0],input.shape[1],input.shape[2],-1),padSize,'constant',0).view(inputShape)
-                else:
-                    input = F.pad(input.view(input.shape[0],input.shape[1],input.shape[2],-1),padSize,self.padding_mode).view(inputShape)
+            # Pad the leading dim at every nesting level: nested convNd layers (num_dims >= 5)
+            # get unpadded slices, so padding only at rank 0 shifted and dropped output frames.
+            inputShape = list(input.shape)
+            inputShape[2] += 2*self.padding[0]
+            padSize = (0,0,self.padding[0],self.padding[0])
+            padding[0] = 0
+            if self.padding_mode == 'zeros':
+                input = F.pad(input.view(input.shape[0],input.shape[1],input.shape[2],-1),padSize,'constant',0).view(inputShape)
+            else:
+                input = F.pad(input.view(input.shape[0],input.shape[1],input.shape[2],-1),padSize,self.padding_mode).view(inputShape)
 
         # Define shortcut names for dimensions of input and kernel
         (b, c_i) = tuple(input.shape[0:2])
