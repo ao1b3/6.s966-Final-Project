@@ -1,0 +1,46 @@
+Models trained on N=6400 positions, seed 0. P = predicted probability of "has a line".
+
+Test board 0, true label 1 (line). Slices 0, 1, 2 of the first axis, left to right.
+. . .   . O O   X . .
+. . X   X . .   . . .
+X . .   X . O   . . O
+  MLP: P = 0.607
+  MLP + augmentation: P = 1.000
+  G-CNN: P = 1.000
+Same board after group element g = (axis order (1, 2, 0), flips (0, 0, 1)):
+X . .   . X .   . X X
+. O .   . . .   . . .
+. O .   . . X   O O .
+  MLP: P = 0.945
+  MLP + augmentation: P = 1.000
+  G-CNN: P = 1.000
+
+Test board 3, true label 0 (no line). Slices 0, 1, 2 of the first axis, left to right.
+O X X   . . X   . O O
+. X .   X . O   . . .
+. O X   X . O   . . O
+  MLP: P = 0.526
+  MLP + augmentation: P = 0.000
+  G-CNN: P = 0.002
+Same board after group element g = (axis order (1, 2, 0), flips (1, 1, 0)):
+X O O   . O .   X X O
+O . .   X . .   X . O
+. X .   . X .   O . .
+  MLP: P = 0.012
+  MLP + augmentation: P = 0.009
+  G-CNN: P = 0.002
+
+Test board 42, true label 1 (line). Slices 0, 1, 2 of the first axis, left to right.
+O X X   O X .   . O X
+X O X   . O O   . . O
+X X O   O O X   X O X
+  MLP: P = 0.034
+  MLP + augmentation: P = 0.999
+  G-CNN: P = 1.000
+Same board after group element g = (axis order (0, 1, 2), flips (0, 1, 1)):
+O X X   X O O   X O X
+X O X   O O .   O . .
+X X O   . X O   X O .
+  MLP: P = 0.005
+  MLP + augmentation: P = 0.149
+  G-CNN: P = 1.000

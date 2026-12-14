@@ -1,0 +1,47 @@
+## Winning lines: count vs ((n+2)^d - n^d)/2
+n=3 d=2: 8 lines, 8 distinct, formula 8
+n=3 d=3: 49 lines, 49 distinct, formula 49
+n=4 d=3: 76 lines, 76 distinct, formula 76
+n=3 d=4: 272 lines, 272 distinct, formula 272
+n=4 d=4: 520 lines, 520 distinct, formula 520
+
+## Group B_d
+d=2: order 8 (2^d d! = 8), Cayley table is a Latin square: True, associative: True, every element maps lines to lines: True
+d=3: order 48 (2^d d! = 48), Cayley table is a Latin square: True, associative: True, every element maps lines to lines: True
+d=4: order 384 (2^d d! = 384), Cayley table is a Latin square: True, associative: True, every element maps lines to lines: True
+
+## convNd vs reference (random input, max abs error)
+2-D kernel 3 padding 1: vs torch Conv2d: 9.5e-07
+3-D kernel 3 padding 1: vs torch Conv3d: 3.8e-06
+3-D kernel 3 padding 0: vs torch Conv3d: 2.9e-06
+3-D kernel 2 padding 0: vs torch Conv3d: 9.5e-07
+4-D kernel 3 padding 1: vs unfold reference: 1.3e-05
+5-D kernel 3 padding 1: vs unfold reference: 3.1e-05
+
+## Old label: winner of a finished random game (notebook definition, correct win check)
+2000 wins, 0 draws in 2000 games; "who won" from the piece count alone: accuracy 1.000
+
+## Data (3^3 board, label 1 = position has a completed line)
+test: 2000 positions, 0.512 positive
+val: 1000 positions, 0.502 positive
+pool: 55840 positions, 0.500 positive
+label equals an independent line check: True; #X - #O in {0, 1}: True; no board with lines for both players: True; boards sharing an orbit (within or across splits): 0
+
+## Learning rate per model (best validation accuracy at N=1600, seed 100)
+MLP: 0.001, MLP + augmentation: 0.01, G-CNN: 0.01
+
+## Equivariance / invariance on 500 test boards, all group elements
+G-CNN untrained: layer 1 max |f(gx) - g.f(x)| over 48 elements: 4.8e-07 (feature scale 2.0e+00)
+G-CNN untrained: layer 2 max |f(gx) - g.f(x)| over 48 elements: 2.7e-07 (feature scale 4.7e-01)
+G-CNN untrained: logits max |f(gx) - f(x)| over 48 elements: 2.2e-08; pooled fast path vs explicit mean: 1.5e-08
+G-CNN trained (N=6400): layer 1 max |f(gx) - g.f(x)| over 48 elements: 1.9e-06 (feature scale 9.2e+00)
+G-CNN trained (N=6400): layer 2 max |f(gx) - g.f(x)| over 48 elements: 4.6e-05 (feature scale 1.0e+02)
+G-CNN trained (N=6400): logits max |f(gx) - f(x)| over 48 elements: 2.3e-05; pooled fast path vs explicit mean: 5.7e-06
+MLP trained (N=6400): logits max |f(gx) - f(x)|: 7.7e+00
+MLP + augmentation trained (N=6400): logits max |f(gx) - f(x)|: 3.0e+01
+MLP: share of boards with the same prediction on all 48 group images: 0.028
+MLP + augmentation: share of boards with the same prediction on all 48 group images: 0.978
+G-CNN: share of boards with the same prediction on all 48 group images: 1.000
+
+## Free parameters of the G-CNN function
+final layer: rank 27 per channel pair (of 1296 weights); whole G-CNN: at most 986 free parameters (of 31442 weights)
