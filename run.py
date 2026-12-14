@@ -283,11 +283,12 @@ def write_table(rows, sizes, seeds, lr_of):
     for m in names:
         cells = ' | '.join('{:.1f} ± {:.1f}'.format(*stats(rows, m, s)) for s in sizes)
         out.append(f'| {m} | {params[m]:,} | {lr_of.get(m, "")} | {cells} |')
-    out += ['', 'Smallest N in the grid where the mean test accuracy reaches a target:\n',
-            '| Model | ≥ 80% | ≥ 90% | ≥ 99% |', '|---|---:|---:|---:|']
+    out += ['', 'Seeds with test accuracy ≥ 99% (training often either finds the lines or does not):\n',
+            '| Model | ' + ' | '.join(f'N={s}' for s in sizes) + ' |', '|---|' + '---:|' * len(sizes)]
     for m in MODELS:
-        hit = [next((str(s) for s in sizes if stats(rows, m, s)[0] >= t), f'> {sizes[-1]}') for t in (80, 90, 99)]
-        out.append(f'| {m} | ' + ' | '.join(hit) + ' |')
+        solved = [sum(r['test_acc'] >= 0.99 for r in rows if r['model'] == m and r['size'] == s and r['stage'] == 'main')
+                  for s in sizes]
+        out.append(f'| {m} | ' + ' | '.join(f'{k}/{len(seeds)}' for k in solved) + ' |')
     text = '\n'.join(out) + '\n'
     print(text)
     open('results/table.md', 'w').write(text)
@@ -298,7 +299,9 @@ def plot_curve(rows, sizes, seeds):
     for m in MODELS:
         mu, sd = np.array([stats(rows, m, s) for s in sizes]).T
         ax.plot(sizes, mu, 'o-', color=COLORS[m], lw=2, ms=5, label=m)
-        ax.fill_between(sizes, mu - sd, mu + sd, color=COLORS[m], alpha=0.2, lw=0)
+        ax.fill_between(sizes, mu - sd, mu + sd, color=COLORS[m], alpha=0.15, lw=0)
+        seed_pts = [(r['size'], 100 * r['test_acc']) for r in rows if r['model'] == m and r['stage'] == 'main']
+        ax.scatter(*zip(*seed_pts), s=12, color=COLORS[m], alpha=0.6, lw=0)
     ax.axhline(np.mean([stats(rows, 'Majority class', s)[0] for s in sizes]), color='#666666', ls='--', lw=1,
                label='Majority class')
     ax.set_xscale('log')
@@ -307,10 +310,10 @@ def plot_curve(rows, sizes, seeds):
     ax.minorticks_off()
     ax.set_xlabel('Training positions (one per symmetry orbit)')
     ax.set_ylabel('Test accuracy (%)')
-    ax.set_title(f'3x3x3 "has a completed line": mean ± std, {len(seeds)} seeds', fontsize=10)
+    ax.set_title(f'3x3x3 "has a completed line": mean ± std, dots = {len(seeds)} single seeds', fontsize=10)
     ax.grid(alpha=0.3)
     ax.spines[['top', 'right']].set_visible(False)
-    ax.legend(frameon=False, fontsize=8)
+    ax.legend(frameon=False, fontsize=8, loc='center right')
     fig.tight_layout()
     fig.savefig('figures/sample_efficiency.png')
 
